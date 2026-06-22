@@ -1,0 +1,2375 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#A85A44">
+<link rel="manifest" href="manifest.json">
+<title>MilkMama — Jadwal Pumping & Stok ASI</title>
+<style>
+  :root{
+    --cream:#FBF1E9;
+    --cream-soft:#FCF6EF;
+    --terracotta:#A85A44;
+    --terracotta-dark:#8B4636;
+    --terracotta-light:#F2DDD3;
+    --ink:#3A2C26;
+    --ink-soft:#7A6359;
+    --line:#EADFD3;
+    --green-bg:#DCEEDD;
+    --green-ink:#2F6B43;
+    --white:#FFFFFF;
+    --warn-bg:#FBE6D8;
+    --warn-ink:#A8542F;
+    --danger:#C1452E;
+    --shadow: 0 2px 10px rgba(58,44,38,0.06);
+    --radius-lg: 22px;
+    --radius-md: 16px;
+    --radius-sm: 10px;
+  }
+  *{box-sizing:border-box;}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:3px solid color-mix(in srgb,var(--terracotta) 45%,transparent);
+    outline-offset:2px;
+  }
+  body.dark{
+    --cream:#171311;--cream-soft:#211B18;--terracotta:#C9795F;--terracotta-dark:#F0B09A;
+    --terracotta-light:#3A2822;--ink:#F5E9E1;--ink-soft:#BFA99E;--line:#463832;
+    --green-bg:#20392A;--green-ink:#9DD5AD;--white:#27201D;--warn-bg:#422B20;
+    --warn-ink:#F1A57C;--shadow:0 3px 14px rgba(0,0,0,.28);
+  }
+  body.dark input,body.dark select,body.dark textarea,body.dark .filter-row button{background:#2B231F;color:var(--ink);}
+  @media print{
+    header,.bottomnav,#page-jadwal,#page-stok,#page-edukasi,#page-konsultasi,#page-atur,.filter-row,#exportHistoryBtn{display:none!important;}
+    body,#app,main{background:#fff;color:#222;max-width:none;padding:0;overflow:visible;}
+    #page-riwayat{display:block!important;}
+    .log-item,.chart-wrap{break-inside:avoid;}
+  }
+  html,body{margin:0;padding:0;}
+  body{
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(193,107,79,.12), transparent 32%),
+      radial-gradient(circle at 85% 80%, rgba(121,183,145,.10), transparent 30%),
+      #f4e9df;
+    color: var(--ink);
+    display:flex;
+    justify-content:center;
+    min-height:100vh;
+  }
+  #app{
+    width:100%;
+    max-width:520px;
+    min-height:100vh;
+    background: var(--cream);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 0 40px rgba(58,44,38,.10);
+  }
+  body.dark{
+    background:
+      radial-gradient(circle at 20% 10%, rgba(201,121,95,.10), transparent 30%),
+      radial-gradient(circle at 85% 85%, rgba(70,110,82,.08), transparent 28%),
+      #100d0c;
+  }
+  .statusbar-spacer{height:14px;}
+
+  /* ---------- Top Bar ---------- */
+  header.topbar{
+    padding: 14px 20px 12px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background: var(--cream-soft);
+    border-bottom:1px solid var(--line);
+  }
+  .brand h1{
+    margin:0;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size:24px;
+    color: var(--terracotta-dark);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .brand p{
+    margin:2px 0 0;
+    font-size:13px;
+    color: var(--ink-soft);
+  }
+  .date-pill{
+    background: var(--green-bg);
+    color: var(--green-ink);
+    font-size:12.5px;
+    font-weight:600;
+    padding:7px 14px;
+    border-radius:20px;
+    white-space:nowrap;
+    margin-top:2px;
+  }
+  .header-tools{display:flex;align-items:center;gap:8px;min-width:0;position:relative;}
+  .header-tools::before{content:"👶";position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none;z-index:1;}
+  .header-tools::after{content:"⌄";position:absolute;right:11px;top:46%;transform:translateY(-50%);font-size:16px;font-weight:800;color:var(--terracotta-dark);pointer-events:none;}
+  .header-baby{
+    appearance:none;-webkit-appearance:none;
+    width:154px;max-width:100%;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--white),var(--cream-soft));
+    color:var(--ink);
+    padding:10px 34px 10px 34px;
+    border-radius:14px;
+    font-size:13px;font-weight:700;
+    text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+    box-shadow:0 2px 8px rgba(58,44,38,.06);
+    cursor:pointer;
+    transition:border-color .18s,box-shadow .18s,transform .18s;
+  }
+  .header-baby:hover{border-color:var(--terracotta);transform:translateY(-1px);}
+  .header-baby:focus-visible{outline:none;border-color:var(--terracotta);box-shadow:0 0 0 3px color-mix(in srgb,var(--terracotta) 22%,transparent);}
+
+  main{
+    flex:1;
+    padding: 16px 18px 100px;
+    overflow-y:auto;
+  }
+  .page{ display:none; }
+  .page.active{ display:block; animation: fadein .18s ease; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  /* ---------- Stat cards ---------- */
+  .stats-row{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:10px;
+    margin-bottom:16px;
+  }
+  .stat-card{
+    background:var(--terracotta-light);
+    border-radius:var(--radius-md);
+    padding:16px 8px;
+    text-align:center;
+  }
+  .stat-card .num{
+    font-size:22px;
+    font-weight:700;
+    color: var(--terracotta-dark);
+    font-family: Georgia, serif;
+  }
+  .stat-card .num span{ font-size:12px; font-weight:500; margin-left:5px; }
+  .stat-card .label{
+    font-size:11.5px;
+    color: var(--ink-soft);
+    margin-top:2px;
+  }
+  .stat-card .delta{font-size:11px;color:var(--green-ink);margin-top:4px;min-height:13px;}
+  .support-card{background:var(--cream-soft);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px;cursor:pointer;transition:border-color .2s,transform .2s;}
+  .support-card:hover{border-color:var(--terracotta);transform:translateY(-1px);}
+  .support-card .title{font-weight:700;color:var(--terracotta-dark);}
+  .support-card .meta{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+  .last-session{display:flex;align-items:center;gap:12px;background:var(--cream-soft);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:16px;}
+  .last-session .info{flex:1;}
+  .last-session .title{font-weight:700;font-size:13px;}
+  .last-session .meta{font-size:12.5px;color:var(--ink-soft);margin-top:3px;}
+  .target-track{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px;}
+  .target-fill{height:100%;background:linear-gradient(90deg,var(--terracotta),var(--green-ink));border-radius:99px;transition:width .3s;}
+  .settings-group{margin-bottom:20px;}
+  .settings-group-title{font-size:12px;font-weight:800;color:var(--ink-soft);margin:0 0 9px 2px;}
+  .timer-box{display:flex;align-items:center;gap:10px;border-top:1px solid rgba(255,255,255,.2);padding-top:14px;margin-top:14px;position:relative;z-index:1;}
+  .timer-box .title{font-size:12px;color:rgba(255,255,255,.8);}
+  .timer-display{font:700 24px Georgia,serif;color:#fff;margin-left:auto;min-width:68px;text-align:center;}
+  .timer-actions{display:flex;gap:7px;}
+  .timer-box.running{display:grid;grid-template-columns:1fr;text-align:center;}
+  .timer-box.running .timer-display{font-size:38px;margin:4px auto;}
+  .timer-box.running .timer-actions{justify-content:center;}
+  .timer-box.running #timerStartBtn{display:none;}
+  .timer-box:not(.running) #timerPauseBtn,.timer-box:not(.running) #timerCancelBtn{display:none;}
+  .sched-item.overdue{border-left:4px solid var(--danger);}
+  .sched-item.upcoming{border-left:4px solid var(--terracotta);}
+  .sched-item.skipped{opacity:.78;}
+  .completed-toggle{width:100%;border:1px solid var(--line);background:var(--cream-soft);color:var(--ink-soft);border-radius:12px;padding:11px 14px;margin:8px 0 10px;text-align:left;font-weight:700;cursor:pointer;}
+  .completed-group{display:none;}
+  .completed-group.open{display:block;}
+  .confetti-piece{position:fixed;z-index:9999;top:-20px;width:9px;height:14px;pointer-events:none;animation:confetti-fall 1.8s ease-out forwards;}
+  @keyframes confetti-fall{to{transform:translate(var(--drift),105vh) rotate(720deg);opacity:.1;}}
+
+  /* ---------- Next pumping hero ---------- */
+  .hero-next{
+    background: linear-gradient(135deg, var(--terracotta) 0%, var(--terracotta-dark) 100%);
+    border-radius: var(--radius-lg);
+    padding:22px 20px;
+    color:#fff;
+    position:relative;
+    overflow:hidden;
+    margin-bottom:22px;
+    box-shadow: var(--shadow);
+  }
+  .hero-next .timer-actions .btn{background:#fff;color:var(--terracotta-dark);}
+  .hero-next .timer-actions .btn.secondary{background:rgba(255,255,255,.18);color:#fff;}
+  .hero-next::after{
+    content:"";
+    position:absolute;
+    top:-40px; right:-40px;
+    width:140px; height:140px;
+    background: rgba(255,255,255,0.06);
+    border-radius:50%;
+  }
+  .hero-next .eyebrow{
+    font-size:11.5px;
+    letter-spacing:.08em;
+    font-weight:700;
+    opacity:.85;
+    text-transform:none;
+  }
+  .hero-next .time{
+    font-family: Georgia, serif;
+    font-size:42px;
+    font-weight:700;
+    margin:4px 0 2px;
+    position:relative;
+    z-index:1;
+  }
+  .hero-next .sub{
+    font-size:13.5px;
+    opacity:.92;
+    margin-bottom:16px;
+  }
+  .hero-next button.cta{
+    background:#fff;
+    color: var(--terracotta-dark);
+    border:none;
+    padding:11px 18px;
+    border-radius:12px;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    position:relative;
+    z-index:1;
+  }
+  .hero-next.done-state{
+    background: linear-gradient(135deg, #6f9b78 0%, #4f7c5a 100%);
+  }
+
+  /* ---------- Section heading ---------- */
+  .section-title{
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.06em;
+    color: var(--ink-soft);
+    text-transform:none;
+    margin: 4px 0 10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .section-title a{
+    font-size:12px;
+    color: var(--terracotta-dark);
+    text-decoration:none;
+    font-weight:700;
+    text-transform:none;
+    letter-spacing:0;
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:7px 10px;
+    min-height:36px;
+    display:flex;
+    align-items:center;
+  }
+
+  /* ---------- Schedule list ---------- */
+  .sched-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:12px 14px;
+    margin-bottom:10px;
+    position:relative;
+  }
+  #schedList{position:relative;}
+  .sched-item:not(:last-child)::after{
+    content:"";
+    position:absolute;
+    left:34px;
+    top:56px;
+    width:2px;
+    height:22px;
+    background:var(--line);
+    z-index:0;
+  }
+  .sched-item .clock-badge{position:relative;z-index:1;isolation:isolate;}
+  .sched-item .clock-badge{
+    width:44px;height:44px;
+    border-radius:50%;
+    background: var(--terracotta-light);
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px;
+    flex-shrink:0;
+  }
+  .sched-item.logged .clock-badge{ background:var(--cream); }
+  .sched-item.logged{opacity:.72;padding-top:9px;padding-bottom:9px;}
+  .sched-item .info{ flex:1; min-width:0; }
+  .sched-item .info .t{ font-weight:700; font-size:16px; }
+  .sched-item .info .l{ font-size:12.5px; color: var(--ink-soft); }
+  .sched-item .vol-tag{
+    font-size:12px;
+    color: var(--green-ink);
+    font-weight:600;
+  }
+  .sched-item button.catat-btn{
+    background:var(--terracotta); border:none; color:#fff;
+    font-weight:700; font-size:12.5px; cursor:pointer; padding:9px 12px;border-radius:10px;
+  }
+  .sched-item .del-btn{
+    background:none;border:none;color:var(--ink-soft);
+    font-size:16px;cursor:pointer;padding:0;
+    width:40px;height:40px;border-radius:10px;
+  }
+
+  .add-sched-row{
+    display:flex;
+    gap:8px;
+    margin-top:14px;
+  }
+  .add-sched-row input{
+    flex:1;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    font-size:14px;
+    background:#fff;
+  }
+  .add-sched-row button{
+    background: var(--terracotta);
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    padding:0 16px;
+    font-weight:700;
+    cursor:pointer;
+    font-size:13.5px;
+  }
+
+  /* ---------- Buttons / generic ---------- */
+  .btn{
+    background: var(--terracotta);
+    color:#fff;
+    border:none;
+    padding:11px 16px;
+    border-radius:12px;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .btn.secondary{
+    background: var(--terracotta-light);
+    color: var(--terracotta-dark);
+  }
+  .btn.block{ width:100%; }
+  .btn.small{ padding:8px 12px; font-size:13px; border-radius:10px; }
+  .timer-actions .btn{padding:9px 12px;font-size:12.5px;}
+  .btn.danger{ background: var(--danger); }
+
+  .card{
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .card h3{
+    margin:0 0 8px;
+    font-size:15px;
+    font-family: Georgia, serif;
+    color: var(--terracotta-dark);
+  }
+  .empty-state{
+    text-align:center;
+    padding:36px 14px;
+    color: var(--ink-soft);
+  }
+  .empty-state .emoji{ font-size:34px; display:block; margin-bottom:8px; }
+  .empty-state .t{ font-weight:700; color:var(--ink); margin-bottom:4px; }
+  .empty-state .s{ font-size:13px; }
+
+  /* ---------- Riwayat ---------- */
+  .filter-row{ display:flex; gap:8px; margin-bottom:14px; }
+  .week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:14px;}
+  .week-day{text-align:center;padding:8px 2px;border:1px solid var(--line);border-radius:10px;background:var(--cream-soft);font-size:11px;color:var(--ink-soft);}
+  .week-day strong{display:block;font-size:13px;color:var(--ink);margin-top:2px;}
+  .week-day.has-data{background:var(--terracotta-light);border-color:var(--terracotta);}
+  .week-day.today{box-shadow:inset 0 0 0 2px var(--terracotta);}
+  .stock-filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;}
+  .stock-filters button{white-space:nowrap;border:1px solid var(--line);background:var(--cream-soft);color:var(--ink-soft);border-radius:18px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;}
+  .stock-filters button.active{background:var(--terracotta);color:#fff;border-color:var(--terracotta);}
+  .filter-row button{
+    flex:1;
+    border:1px solid var(--line);
+    background:#fff;
+    padding:8px 0;
+    border-radius:10px;
+    font-size:13px;
+    font-weight:600;
+    color: var(--ink-soft);
+    cursor:pointer;
+  }
+  .filter-row button.active{
+    background: var(--terracotta);
+    color:#fff;
+    border-color: var(--terracotta);
+  }
+  .log-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 14px;
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-sm);
+    margin-bottom:8px;
+  }
+  .log-item .left .time{ font-weight:700; font-size:14.5px; }
+  .log-item .left .date{ font-size:12.5px; color: var(--ink-soft); }
+  .log-item .right{ text-align:right; }
+  .log-item .right .ml{ font-weight:700; color: var(--terracotta-dark); font-size:15px; }
+  .log-item .right button{
+    background:none;border:none;color:#c1452e;font-size:12px;cursor:pointer;margin-top:2px;
+  }
+
+  .chart-wrap{
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:16px 12px 10px;
+    margin-bottom:16px;
+  }
+  .chart-wrap h3{
+    margin:0 0 10px 6px;
+    font-size:14px;
+    color: var(--terracotta-dark);
+    font-family: Georgia, serif;
+  }
+  svg.trend{ width:100%; height:auto; display:block; }
+
+  /* ---------- Stok ---------- */
+  .stok-summary{
+    display:flex;
+    gap:10px;
+    margin-bottom:16px;
+  }
+  .stok-summary .box{
+    flex:1;
+    background: var(--terracotta-light);
+    border-radius: var(--radius-md);
+    padding:14px;
+    text-align:center;
+  }
+  .stok-summary .box .n{ font-size:20px; font-weight:700; color:var(--terracotta-dark); font-family:Georgia,serif; }
+  .stok-summary .box .l{ font-size:11px; color:var(--ink-soft); }
+
+  .stok-item{
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:13px 14px;
+    margin-bottom:10px;
+    position:relative;
+  }
+  .stok-item .top-row{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .stok-item .ml{ font-size:19px; font-weight:700; color: var(--terracotta-dark); }
+  .stok-item .place{ font-size:12px; color:var(--ink-soft); background:#fff; border:1px solid var(--line); padding:2px 8px; border-radius:8px; }
+  .stok-item .dates{ font-size:12px; color:var(--ink-soft); margin-top:6px; }
+  .stok-item .expiry-badge{
+    display:inline-block;
+    margin-top:6px;
+    font-size:11.5px;
+    font-weight:700;
+    padding:3px 9px;
+    border-radius:8px;
+  }
+  .expiry-ok{ background: var(--green-bg); color: var(--green-ink); }
+  .expiry-soon{ background: var(--warn-bg); color: var(--warn-ink); }
+  .expiry-over{ background:#FBDADA; color: var(--danger); }
+  .stok-item .fifo-tag{
+    position:absolute;
+    top:13px; right:14px;
+    font-size:10.5px;
+    font-weight:700;
+    color:#fff;
+    background: var(--terracotta);
+    padding:3px 8px;
+    border-radius:7px;
+  }
+  .stok-item .actions{ display:flex; gap:8px; margin-top:10px; }
+  .stok-item .actions button{
+    flex:1;
+    font-size:12.5px;
+    padding:7px 0;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    cursor:pointer;
+    font-weight:600;
+  }
+  .stok-item .actions button.use{ background:var(--terracotta); color:#fff; border:none; }
+  .stok-item .actions button.del{ color:var(--danger); }
+
+  /* ---------- Forms / Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(58,44,38,0.45);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:50;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal-sheet{
+    background: var(--cream);
+    width:100%;
+    max-width:520px;
+    border-radius: 24px 24px 0 0;
+    padding:20px 20px 28px;
+    max-height:88vh;
+    overflow-y:auto;
+    animation: slideup .22s ease;
+  }
+  .modal-sheet::before{content:"";display:block;width:42px;height:4px;border-radius:4px;background:var(--line);margin:-8px auto 16px;}
+  @keyframes slideup{ from{ transform:translateY(30px); opacity:0;} to{ transform:none; opacity:1;} }
+  .modal-sheet h2{
+    margin:0 0 14px;
+    font-family: Georgia, serif;
+    color: var(--terracotta-dark);
+    font-size:19px;
+  }
+  .field{ margin-bottom:14px; }
+  .field label{
+    display:block;
+    font-size:12.5px;
+    font-weight:700;
+    color: var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%;
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:10px;
+    padding:11px 12px;
+    font-size:14.5px;
+    color: var(--ink);
+    font-family:inherit;
+  }
+  .field textarea{ resize:vertical; min-height:60px; }
+  .modal-actions{ display:flex; gap:10px; margin-top:6px; }
+  .modal-actions button{ flex:1; }
+  .modal-actions .cancel{
+    background: transparent;
+    border:1px solid var(--line);
+    color: var(--ink-soft);
+    padding:11px 16px;
+    border-radius:12px;
+    font-weight:700;
+    cursor:pointer;
+  }
+
+  /* ---------- Edukasi ---------- */
+  .edu-card{
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom:10px;
+    overflow:hidden;
+  }
+  .edu-head{
+    display:flex; align-items:center; gap:12px;
+    padding:14px;
+    cursor:pointer;
+  }
+  .edu-head .ic{ font-size:22px; }
+  .edu-head .ti{ flex:1; font-weight:700; font-size:14.5px; }
+  .edu-head .chev{ color: var(--ink-soft); transition: transform .15s; }
+  .edu-card.open .chev{ transform: rotate(180deg); }
+  .edu-body{
+    display:none;
+    padding:0 16px 16px 50px;
+    font-size:13.5px;
+    color: var(--ink-soft);
+    line-height:1.55;
+  }
+  .edu-card.open .edu-body{ display:block; }
+  .edu-body ul{ margin:6px 0; padding-left:18px; }
+  .edu-body li{ margin-bottom:4px; }
+
+  /* ---------- Konsultasi ---------- */
+  .konsul-card{
+    display:block;
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:18px;
+    margin-bottom:18px;
+  }
+  .konsul-profile{display:flex;gap:14px;align-items:center;}
+  .konsul-card .avt{
+    width:58px;height:58px;border-radius:50%;
+    background: var(--terracotta-light);
+    display:flex;align-items:center;justify-content:center;
+    font-size:22px; flex-shrink:0;
+  }
+  .konsul-card .info{ flex:1; }
+  .konsul-card .info .name{ font-weight:700; font-size:14.5px; }
+  .konsul-card .info .role{ font-size:12px; color:var(--ink-soft); }
+  .konsul-card .info .status{ font-size:11.5px; color: var(--green-ink); font-weight:600; margin-top:2px; }
+  .konsul-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+  .konsul-actions button{width:100%;}
+  .konsul-note{font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin:14px 0 0;padding-top:13px;border-top:1px solid var(--line);}
+
+  /* ---------- Atur ---------- */
+  .atur-row{
+    display:flex; justify-content:space-between; align-items:center;
+    background: var(--cream-soft);
+    border:1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding:14px;
+    margin-bottom:10px;
+  }
+  .atur-row .lbl{ font-size:14px; font-weight:600; }
+  .atur-row .desc{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
+  .toggle{
+    width:46px; height:26px;
+    background: var(--line);
+    border-radius:14px;
+    position:relative;
+    cursor:pointer;
+    flex-shrink:0;
+    transition: background .15s;
+  }
+  .toggle.on{ background: var(--terracotta); }
+  .toggle .knob{
+    width:20px;height:20px;border-radius:50%;
+    background:#fff;
+    position:absolute; top:3px; left:3px;
+    transition: left .15s;
+    box-shadow:0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle.on .knob{ left:23px; }
+
+  /* ---------- Bottom nav ---------- */
+  nav.bottomnav{
+    position:sticky;
+    bottom:0;
+    z-index:40;
+    background:var(--white);
+    border-top:1px solid var(--line);
+    display:flex;
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav.bottomnav button{
+    flex:1;
+    background:none;
+    border:none;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    padding:6px 0;
+    cursor:pointer;
+    color: var(--ink-soft);
+  }
+  nav.bottomnav button .ic{
+    width:34px; height:30px;
+    border-radius:9px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+  }
+  nav.bottomnav button.active{ color: var(--terracotta-dark); }
+  nav.bottomnav button.active .ic{ background: var(--terracotta-light); }
+  nav.bottomnav button .txt{ font-size:11.5px; font-weight:600; }
+  .nav-badge{position:absolute;top:1px;right:calc(50% - 21px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--danger);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+  nav.bottomnav button{position:relative;}
+  .quick-log-fab{position:fixed;z-index:45;right:max(20px,calc((100vw - 520px)/2 + 20px));bottom:calc(88px + env(safe-area-inset-bottom));height:48px;border:0;border-radius:24px;background:var(--terracotta);color:#fff;box-shadow:0 6px 18px rgba(88,45,34,.28);font-size:13px;font-weight:700;cursor:pointer;padding:0 17px;display:flex;align-items:center;gap:7px;transition:opacity .18s,transform .18s;}
+  .quick-log-fab.hidden{opacity:0;transform:translateY(10px);pointer-events:none;}
+  @media(max-width:390px){
+    header.topbar{padding:12px 14px;align-items:flex-start;gap:8px;}
+    .brand h1{font-size:21px;}
+    .brand p{font-size:12px;}
+    .header-tools{align-self:center;}
+    .header-baby{width:128px;}
+    .hero-next{padding:20px 16px;}
+    .timer-actions{flex-wrap:wrap;justify-content:flex-end;}
+    nav.bottomnav button .txt{font-size:10.5px;}
+    nav.bottomnav button .ic{font-size:18px;}
+  }
+  @media(max-width:600px){
+    body,body.dark{background:var(--cream);}
+    #app{box-shadow:none;}
+  }
+  @media(max-width:350px){
+    header.topbar{flex-wrap:wrap;}
+    .header-tools{width:100%;}
+    .header-baby{width:100%;}
+    nav.bottomnav button .txt{display:none;}
+  }
+
+  .toast{
+    position:fixed;
+    top:76px;
+    bottom:auto;
+    left:50%;
+    transform:translateX(-50%);
+    background: var(--ink);
+    color:#fff;
+    padding:11px 20px;
+    border-radius:30px;
+    font-size:13.5px;
+    z-index:60;
+    opacity:0;
+    transition: opacity .2s, bottom .2s;
+    pointer-events:none;
+    white-space:nowrap;
+  }
+  .toast.show{ opacity:1; top:86px; }
+  .toast.undo{pointer-events:auto;}
+
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important;}
+  }
+
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background: var(--terracotta-light); border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>MilkMama 🤱</h1>
+      <p>Jadwal pumping & stok ASI · <span id="todayPill">22 Jun 2026</span></p>
+    </div>
+    <div class="header-tools">
+      <select id="activeBabySelect" class="header-baby" aria-label="Pilih bayi"></select>
+    </div>
+  </header>
+
+  <main id="mainArea">
+
+    <!-- ============ PAGE: JADWAL ============ -->
+    <section class="page" id="page-jadwal">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="num" id="statToday">0<span>ml</span></div>
+          <div class="label">Hari ini</div>
+          <div class="delta" id="statDelta"></div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statCount">0<span>x</span></div>
+          <div class="label">Sudah pumping</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statStock">0<span>ml</span></div>
+          <div class="label">Stok total</div>
+        </div>
+      </div>
+
+      <div class="support-card" id="babySummary"></div>
+      <div id="lastSessionCard"></div>
+
+      <div class="hero-next" id="heroNext">
+        <div class="eyebrow">Pumping berikutnya</div>
+        <div class="time" id="heroTime">--:--</div>
+        <div class="sub" id="heroSub">memuat...</div>
+        <button class="cta" id="heroCta">📝 Catat sekarang</button>
+        <div class="timer-box">
+          <div class="title">⏱️ Timer</div>
+          <div class="timer-display" id="timerDisplay">00:00</div>
+          <div class="timer-actions">
+            <button class="btn" id="timerStartBtn">Mulai</button>
+            <button class="btn secondary" id="timerPauseBtn">Jeda</button>
+            <button class="btn secondary" id="timerCancelBtn" aria-label="Batalkan timer">✕</button>
+            <button class="btn secondary" id="timerStopBtn" disabled>Selesai & catat</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>Jadwal hari ini</span>
+        <a id="resetSchedDay">Reset hari ini</a>
+      </div>
+      <div id="schedList"></div>
+
+      <div class="add-sched-row">
+        <input type="time" id="newSchedTime" value="18:00">
+        <button id="addSchedBtn">+ Tambah jam</button>
+      </div>
+    </section>
+
+    <!-- ============ PAGE: RIWAYAT ============ -->
+    <section class="page" id="page-riwayat">
+      <div class="week-strip" id="weekStrip"></div>
+      <div class="filter-row">
+        <button class="active" data-range="hari">Hari ini</button>
+        <button data-range="minggu">Minggu ini</button>
+        <button data-range="bulan">Bulan ini</button>
+      </div>
+
+      <div class="chart-wrap">
+        <h3>📈 Tren produksi ASI</h3>
+        <div id="chartHolder"></div>
+      </div>
+
+      <div class="section-title"><span>Riwayat pumping</span></div>
+      <div id="logList"></div>
+      <button class="btn block secondary" id="exportHistoryBtn" style="margin-top:14px;">Cetak / Simpan PDF</button>
+    </section>
+
+    <!-- ============ PAGE: STOK ============ -->
+    <section class="page" id="page-stok">
+      <div class="stok-summary">
+        <div class="box">
+          <div class="n" id="stokTotalMl">0 ml</div>
+          <div class="l">Total stok</div>
+        </div>
+        <div class="box">
+          <div class="n" id="stokTotalKantong">0</div>
+          <div class="l">Jumlah kantong</div>
+        </div>
+        <div class="box">
+          <div class="n" id="stokSegera">0</div>
+          <div class="l">Segera kedaluwarsa</div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>Stok ASIP (FIFO — pakai dulu yang terlama)</span>
+      </div>
+      <div class="stock-filters" id="stockFilters">
+        <button class="active" data-stock-filter="all">Semua</button>
+        <button data-stock-filter="freezer">Freezer</button>
+        <button data-stock-filter="kulkas">Kulkas</button>
+        <button data-stock-filter="soon">Segera habis masa simpan</button>
+      </div>
+      <div id="stokList"></div>
+
+      <button class="btn block" id="addStokBtn" style="margin-top:6px;">+ Tambah stok ASIP</button>
+    </section>
+
+    <!-- ============ PAGE: EDUKASI ============ -->
+    <section class="page" id="page-edukasi">
+      <div class="section-title"><span>Edukasi menyusui</span></div>
+      <div id="eduList"></div>
+    </section>
+
+    <!-- ============ PAGE: KONSULTASI ============ -->
+    <section class="page" id="page-konsultasi">
+      <div class="section-title"><span>Konsultasi laktasi</span></div>
+      <div class="konsul-card">
+        <div class="konsul-profile">
+          <div class="avt">👩‍⚕️</div>
+          <div class="info">
+            <div class="name" id="counselorNameDisplay">Bidan Sari Wulandari</div>
+            <div class="role">Konselor Laktasi Bersertifikat</div>
+            <div class="status">● Tersedia untuk konsultasi</div>
+          </div>
+        </div>
+        <p class="konsul-note">Konsultasikan jadwal pumping, produksi ASI, pelekatan, atau penyimpanan ASIP melalui WhatsApp maupun sesi terjadwal.</p>
+        <div class="konsul-actions">
+          <button class="btn" onclick="openWhatsAppConsult()">💬 WhatsApp</button>
+          <button class="btn secondary" onclick="openKonsulModal('book')">📅 Booking</button>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:18px;"><span>Riwayat konsultasi</span></div>
+      <div class="empty-state" id="konsulHistoryEmpty">
+        <span class="emoji">💬</span>
+        <div class="t">Belum ada riwayat</div>
+        <div class="s">Sesi konsultasimu akan muncul di sini</div>
+      </div>
+      <div id="konsulHistoryList"></div>
+    </section>
+
+    <!-- ============ PAGE: ATUR ============ -->
+    <section class="page" id="page-atur">
+      <div class="section-title"><span>Pengaturan</span></div>
+
+      <div class="settings-group">
+      <div class="settings-group-title">Profil dan target</div>
+      <div class="card">
+        <h3>👶 Profil bayi</h3>
+        <div class="field"><label>Profil aktif</label><select id="settingsBabySelect"></select></div>
+        <div class="field"><label>Nama bayi</label><input id="babyName" placeholder="Nama bayi"></div>
+        <div class="field"><label>Tanggal lahir</label><input type="date" id="babyBirthDate"></div>
+        <div class="field"><label>Target ASI harian (ml)</label><input type="number" id="dailyTarget" min="0" placeholder="contoh: 750"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn small secondary" id="addBabyBtn">+ Tambah bayi</button>
+          <button class="btn small danger" id="deleteBabyBtn">Hapus profil</button>
+        </div>
+      </div>
+      </div>
+      <div class="settings-group">
+      <div class="settings-group-title">Tampilan dan pengingat</div>
+      <div class="atur-row">
+        <div><div class="lbl">Mode gelap</div><div class="desc">Lebih nyaman saat pumping malam hari</div></div>
+        <div class="toggle" id="toggleDark"><div class="knob"></div></div>
+      </div>
+
+      <div class="atur-row">
+        <div>
+          <div class="lbl">Notifikasi jadwal</div>
+          <div class="desc">Preferensi tersimpan; notifikasi sistem belum aktif di versi lokal</div>
+        </div>
+        <div class="toggle on" id="toggleNotif"><div class="knob"></div></div>
+      </div>
+      <div class="atur-row">
+        <div>
+          <div class="lbl">Alarm berulang</div>
+          <div class="desc">Preferensi tersimpan; alarm sistem belum aktif di versi lokal</div>
+        </div>
+        <div class="toggle on" id="toggleAlarm"><div class="knob"></div></div>
+      </div>
+      </div>
+
+      <div class="settings-group">
+      <div class="settings-group-title">Penyimpanan ASIP</div>
+      <div class="field" style="margin-top:18px;">
+        <label>Masa simpan ASIP di kulkas (hari)</label>
+        <input type="number" id="settingFridgeDays" value="4" min="1">
+      </div>
+      <div class="field">
+        <label>Masa simpan ASIP di freezer (hari)</label>
+        <input type="number" id="settingFreezerDays" value="180" min="1">
+      </div>
+      </div>
+
+      <div class="settings-group">
+      <div class="settings-group-title">Konselor laktasi</div>
+      <div class="card">
+        <div class="field"><label>Nama konselor</label><input id="settingCounselorName" placeholder="contoh: Bidan Sari Wulandari"></div>
+        <div class="field"><label>Nomor WhatsApp</label><input id="settingCounselorWa" inputmode="tel" placeholder="628xxxxxxxxxx"></div>
+        <div style="font-size:12px;color:var(--ink-soft);">Gunakan kode negara tanpa tanda +.</div>
+      </div>
+      </div>
+      <button class="btn block" id="saveSettingsBtn" style="margin-bottom:20px;">Simpan pengaturan</button>
+
+      <div class="settings-group">
+      <div class="settings-group-title">Data aplikasi</div>
+      <div class="atur-row" style="cursor:pointer;" id="exportDataRow">
+        <div>
+          <div class="lbl">Ekspor data (.json)</div>
+          <div class="desc">Backup jadwal, riwayat & stok</div>
+        </div>
+        <span>⬇️</span>
+      </div>
+      <div class="atur-row" style="cursor:pointer;" id="resetAllRow">
+        <div>
+          <div class="lbl" style="color:var(--danger);">Hapus semua data</div>
+          <div class="desc">Tidak dapat dibatalkan</div>
+        </div>
+        <span>🗑️</span>
+      </div>
+      </div>
+
+      <p style="font-size:11.5px;color:var(--ink-soft);text-align:center;margin-top:24px;">
+        MilkMama v1.0 — semua data tersimpan lokal di perangkat ini.<br>Tidak ada database / server.
+      </p>
+    </section>
+
+  </main>
+
+  <button class="quick-log-fab hidden" id="quickLogFab" aria-label="Catat pumping"><span>＋</span> Catat</button>
+  <nav class="bottomnav" id="bottomNav"></nav>
+</div>
+
+<!-- ===== Modal: Catat Pumping ===== -->
+<div class="modal-overlay" id="modalCatat">
+  <div class="modal-sheet">
+    <h2 id="catatModalTitle">📝 Catat hasil pumping</h2>
+    <div class="field">
+      <label>Jam</label>
+      <input type="time" id="catatTime">
+    </div>
+    <div class="field">
+      <label>Volume ASI (ml)</label>
+      <input type="number" id="catatVolume" placeholder="contoh: 90" min="0">
+    </div>
+    <div class="field">
+      <label>Durasi pumping (menit)</label>
+      <input type="number" id="catatDuration" min="0" step="0.1" placeholder="opsional">
+    </div>
+    <div class="field">
+      <label>Payudara</label>
+      <select id="catatSide">
+        <option value="Kiri & kanan">Kiri & kanan</option>
+        <option value="Kiri">Kiri</option>
+        <option value="Kanan">Kanan</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Catatan (opsional)</label>
+      <textarea id="catatNote" placeholder="contoh: ASI agak sedikit hari ini"></textarea>
+    </div>
+    <div class="field" id="catatStockField">
+      <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink);">
+        <input type="checkbox" id="catatToStock" style="width:auto;" checked> Tambahkan hasil ini ke stok ASIP
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal('modalCatat')">Batal</button>
+      <button class="btn" onclick="submitCatat()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Tambah Stok ===== -->
+<div class="modal-overlay" id="modalStok">
+  <div class="modal-sheet">
+    <h2 id="stokModalTitle">🧊 Tambah stok ASIP</h2>
+    <div class="field">
+      <label>Volume (ml)</label>
+      <input type="number" id="stokVolume" placeholder="contoh: 120" min="0">
+    </div>
+    <div class="field">
+      <label>Tanggal pumping / simpan</label>
+      <input type="date" id="stokDate">
+    </div>
+    <div class="field">
+      <label>Disimpan di</label>
+      <select id="stokPlace">
+        <option value="freezer">Freezer</option>
+        <option value="kulkas">Kulkas (chiller)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal('modalStok')">Batal</button>
+      <button class="btn" onclick="submitStok()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Konsultasi demo ===== -->
+<div class="modal-overlay" id="modalKonsul">
+  <div class="modal-sheet">
+    <h2 id="konsulModalTitle">💬 Chat dengan konselor</h2>
+    <p style="font-size:13px;color:var(--ink-soft);margin-top:-6px;">Ini contoh tampilan fitur (mode demo, tidak terhubung ke konselor sungguhan).</p>
+    <div class="field" id="konsulMsgField">
+      <label>Pesan kamu</label>
+      <textarea id="konsulMsg" placeholder="Tulis pertanyaan tentang menyusui/pumping..."></textarea>
+    </div>
+    <div class="field" id="konsulDateField" style="display:none;">
+      <label>Tanggal & jam konsultasi</label>
+      <input type="datetime-local" id="konsulDate">
+    </div>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal('modalKonsul')">Batal</button>
+      <button class="btn" id="konsulSubmitBtn" onclick="submitKonsul()">Kirim</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Opsi Jadwal ===== -->
+<div class="modal-overlay" id="modalScheduleMenu">
+  <div class="modal-sheet">
+    <h2>Opsi jadwal</h2>
+    <p style="font-size:13px;color:var(--ink-soft);">Lewati hanya berlaku hari ini. Hapus permanen menghilangkan jam dari template harian.</p>
+    <button class="btn block secondary" id="menuSkipBtn">Lewati hari ini</button>
+    <button class="btn block danger" id="menuDeleteBtn" style="margin-top:8px;">Hapus permanen</button>
+    <button class="btn block secondary" onclick="closeModal('modalScheduleMenu')" style="margin-top:8px;">Batal</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalAddBaby">
+  <div class="modal-sheet">
+    <h2>Tambah profil bayi</h2>
+    <div class="field"><label>Nama bayi</label><input id="newBabyName" placeholder="contoh: Naya"></div>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal('modalAddBaby')">Batal</button>
+      <button class="btn" id="confirmAddBabyBtn">Tambah</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalWhatsApp">
+  <div class="modal-sheet">
+    <h2>WhatsApp konselor</h2>
+    <div class="field"><label>Nomor WhatsApp</label><input id="consultantWa" inputmode="tel" placeholder="628xxxxxxxxxx"></div>
+    <p style="font-size:12px;color:var(--ink-soft);">Gunakan format kode negara tanpa tanda +.</p>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal('modalWhatsApp')">Batal</button>
+      <button class="btn" id="confirmWhatsAppBtn">Buka WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalUseStock">
+  <div class="modal-sheet">
+    <h2>Pakai stok ASIP</h2>
+    <div class="field"><label>Jumlah yang dipakai (ml)</label><input type="number" id="useStockAmount" min="1"></div>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal('modalUseStock')">Batal</button>
+      <button class="btn" id="confirmUseStockBtn">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalConfirm">
+  <div class="modal-sheet">
+    <h2 id="confirmTitle">Konfirmasi</h2>
+    <p id="confirmMessage" style="font-size:14px;color:var(--ink-soft);line-height:1.5;"></p>
+    <div class="modal-actions">
+      <button class="cancel" id="confirmCancelBtn">Batal</button>
+      <button class="btn danger" id="confirmOkBtn">Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   MilkMama — local-only app (no backend, no database)
+   All persistence via localStorage.
+   ========================================================= */
+
+const STORAGE_KEY = 'milkmama_data_v1';
+
+function todayStr(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function fmtDateID(dateStr){
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const d = new Date(dateStr + 'T00:00:00');
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function defaultSchedule(){
+  return ['06:00','09:00','12:00','15:00','18:00','21:00'].map(time=>({id:uid(),time}));
+}
+function newBabyData(name=''){
+  return {id:uid(), profile:{babyName:name,birthDate:'',dailyTarget:750}, schedule:defaultSchedule(), loggedToday:{}, logs:[], stock:[]};
+}
+function defaultData(){
+  const baby = newBabyData('');
+  return {
+    babies:[baby],
+    activeBabyId:baby.id,
+    schedule:baby.schedule, loggedToday:baby.loggedToday, logs:baby.logs, stock:baby.stock,
+    konsulHistory: [],
+    profile:baby.profile,
+    settings: {
+      notif: true,
+      alarm: true,
+      dark: false,
+      fridgeDays: 4,
+      freezerDays: 180,
+      counselorName: 'Bidan Sari Wulandari',
+      counselorWa: '',
+    }
+  };
+}
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultData();
+    const parsed = JSON.parse(raw);
+    // merge to be safe against missing keys after updates
+    const defaults = defaultData();
+    const loaded = {
+      ...defaults,
+      ...parsed,
+      profile: {...defaults.profile, ...(parsed.profile||{})},
+      settings: {...defaults.settings, ...(parsed.settings||{})}
+    };
+    if(!parsed.babies){
+      const migrated = {
+        id:uid(), profile:loaded.profile, schedule:loaded.schedule,
+        loggedToday:loaded.loggedToday, logs:loaded.logs, stock:loaded.stock
+      };
+      loaded.babies=[migrated]; loaded.activeBabyId=migrated.id;
+    }
+    activateBabyData(loaded, loaded.activeBabyId);
+    return loaded;
+  }catch(e){
+    console.error('gagal load data, pakai default', e);
+    return defaultData();
+  }
+}
+function saveData(){
+  syncActiveBaby();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+}
+
+let DATA = loadData();
+let confirmResolve=null;
+
+function askConfirm(message,{title='Konfirmasi',okText='Lanjutkan',danger=true}={}){
+  document.getElementById('confirmTitle').textContent=title;
+  document.getElementById('confirmMessage').textContent=message;
+  const ok=document.getElementById('confirmOkBtn');
+  ok.textContent=okText;
+  ok.classList.toggle('danger',danger);
+  openModal('modalConfirm');
+  return new Promise(resolve=>{confirmResolve=resolve;});
+}
+function finishConfirm(value){
+  closeModal('modalConfirm');
+  const resolve=confirmResolve;confirmResolve=null;
+  if(resolve) resolve(value);
+}
+document.getElementById('confirmCancelBtn').addEventListener('click',()=>finishConfirm(false));
+document.getElementById('confirmOkBtn').addEventListener('click',()=>finishConfirm(true));
+
+function activateBabyData(data,id){
+  const baby = data.babies.find(b=>b.id===id) || data.babies[0];
+  data.activeBabyId=baby.id;
+  data.profile=baby.profile; data.schedule=baby.schedule; data.loggedToday=baby.loggedToday;
+  data.logs=baby.logs; data.stock=baby.stock;
+}
+function syncActiveBaby(){
+  if(!DATA || !DATA.babies) return;
+  const baby=DATA.babies.find(b=>b.id===DATA.activeBabyId);
+  if(!baby) return;
+  baby.profile=DATA.profile; baby.schedule=DATA.schedule; baby.loggedToday=DATA.loggedToday;
+  baby.logs=DATA.logs; baby.stock=DATA.stock;
+}
+function switchBaby(id){
+  syncActiveBaby();
+  activateBabyData(DATA,id);
+  saveData();
+  renderBabySelectors();
+  renderCurrentPage();
+  restoreTimer();
+}
+function renderBabySelectors(){
+  const options=DATA.babies.map((b,i)=>`<option value="${b.id}">${escapeHtml(b.profile.babyName||`Bayi ${i+1}`)}</option>`).join('');
+  ['activeBabySelect','settingsBabySelect'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    el.innerHTML=options; el.value=DATA.activeBabyId;
+  });
+}
+
+/* ---------------- Toast ---------------- */
+let toastTimer;
+let undoTimer;
+let undoAction=null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  undoAction=null;
+  t.classList.remove('undo');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+function showUndoToast(msg,action){
+  undoAction=action;
+  const t=document.getElementById('toast');
+  t.innerHTML=`${escapeHtml(msg)} <button id="undoToastBtn" style="border:0;background:none;color:#F4C95D;font-weight:800;cursor:pointer;margin-left:8px;">Urungkan</button>`;
+  t.classList.add('show','undo');
+  clearTimeout(toastTimer);clearTimeout(undoTimer);
+  document.getElementById('undoToastBtn').onclick=()=>{
+    if(undoAction) undoAction();
+    undoAction=null;t.classList.remove('show','undo');showToast('Penghapusan dibatalkan');
+  };
+  undoTimer=setTimeout(()=>{undoAction=null;t.classList.remove('show','undo');},5000);
+}
+
+/* ---------------- Tabs / Navigation ---------------- */
+const TABS = [
+  {id:'jadwal', label:'Jadwal', ic:'📅'},
+  {id:'riwayat', label:'Riwayat', ic:'📊'},
+  {id:'stok', label:'Stok', ic:'🧊'},
+  {id:'edukasi', label:'Edukasi', ic:'📖'},
+  {id:'konsultasi', label:'Konsultasi', ic:'👩‍⚕️'},
+  {id:'atur', label:'Atur', ic:'⚙️'},
+];
+
+function renderNav(){
+  const bottom = document.getElementById('bottomNav');
+  const expiring=DATA.stock.filter(b=>b.remaining>0 && expiryInfo(b).daysLeft<=2).length;
+  bottom.innerHTML = TABS.map(t=>`<button data-tab="${t.id}"><span class="ic">${t.ic}</span><span class="txt">${t.label}</span>${t.id==='stok'&&expiring ? `<span class="nav-badge">${expiring}</span>`:''}</button>`).join('');
+  bottom.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=> switchTab(btn.dataset.tab));
+  });
+}
+
+let currentTab = 'jadwal';
+function switchTab(tab){
+  currentTab = tab;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  document.querySelectorAll('#bottomNav button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.tab === tab);
+    if(b.dataset.tab===tab) b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  });
+  document.getElementById('quickLogFab').classList.toggle('hidden',tab==='jadwal');
+  document.getElementById('mainArea').scrollTop = 0;
+  renderCurrentPage();
+}
+
+function renderCurrentPage(){
+  if(currentTab === 'jadwal') renderJadwal();
+  if(currentTab === 'riwayat') renderRiwayat();
+  if(currentTab === 'stok') renderStok();
+  if(currentTab === 'edukasi') renderEdukasi();
+  if(currentTab === 'konsultasi') renderKonsultasi();
+  if(currentTab === 'atur') renderAtur();
+}
+
+/* =========================================================
+   JADWAL PAGE
+   ========================================================= */
+function getTodayLogged(){
+  const t = todayStr();
+  if(!DATA.loggedToday[t]) DATA.loggedToday[t] = {};
+  return DATA.loggedToday[t];
+}
+
+function renderStatsRow(){
+  const t = todayStr();
+  const logsToday = DATA.logs.filter(l=>l.date === t);
+  const totalMl = logsToday.reduce((s,l)=>s+Number(l.volume||0),0);
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yesterdayTotal = DATA.logs.filter(l=>l.date === dateToStr(yesterday)).reduce((s,l)=>s+Number(l.volume||0),0);
+  const stockTotal = DATA.stock.reduce((s,b)=>s+Number(b.remaining||0),0);
+  document.getElementById('statToday').innerHTML = `${totalMl}<span>ml</span>`;
+  document.getElementById('statCount').innerHTML = `${logsToday.length}<span>x</span>`;
+  document.getElementById('statStock').innerHTML = `${stockTotal}<span>ml</span>`;
+  const delta = document.getElementById('statDelta');
+  delta.textContent = yesterdayTotal ? `${totalMl >= yesterdayTotal ? '↑' : '↓'}${Math.abs(Math.round((totalMl-yesterdayTotal)/yesterdayTotal*100))}% dari kemarin` : '';
+  renderBabySummary(totalMl);
+}
+
+function renderBabySummary(totalMl){
+  const p = DATA.profile || {};
+  const target = Number(p.dailyTarget)||0;
+  let age = '';
+  if(p.birthDate){
+    const days = Math.max(0,Math.floor((new Date()-new Date(p.birthDate+'T00:00:00'))/86400000));
+    age = days < 60 ? `${days} hari` : `${Math.floor(days/30)} bulan`;
+  }
+  const dates = [...new Set(DATA.logs.map(l=>l.date))].sort().reverse();
+  let streak=0, cursor=new Date();
+  for(let i=0;i<366;i++){ const ds=dateToStr(cursor); if(dates.includes(ds)) streak++; else if(ds!==todayStr()) break; cursor.setDate(cursor.getDate()-1); }
+  const pct=target ? Math.min(100,Math.round(totalMl/target*100)) : 0;
+  const remaining=Math.max(0,target-totalMl);
+  document.getElementById('babySummary').innerHTML = `<div class="title">${p.babyName ? `👶 ${escapeHtml(p.babyName)}` : '👶 Lengkapi profil bayi di Pengaturan'}</div><div class="meta">${age ? `Usia ${age} • ` : ''}${target ? `${totalMl}/${target} ml • ${remaining ? `kurang ${remaining} ml lagi` : 'target tercapai 🎉'}` : 'Target harian belum diatur'}${streak ? ` • 🔥 ${streak} hari konsisten` : ''}</div>${target ? `<div class="target-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="target-fill" style="width:${pct}%"></div></div>` : ''}`;
+}
+
+function renderLastSession(){
+  const wrap=document.getElementById('lastSessionCard');
+  const last=[...DATA.logs].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0];
+  if(!last){wrap.innerHTML='';return;}
+  wrap.innerHTML=`<div class="last-session"><div class="info"><div class="title">Sesi terakhir: ${last.volume} ml</div><div class="meta">${fmtDateID(last.date)} • ${last.time}${last.duration?` • ${last.duration} menit`:''} • ${escapeHtml(last.side)}</div></div><button class="btn small secondary" id="repeatLastBtn">Ulangi</button></div>`;
+  document.getElementById('repeatLastBtn').onclick=()=>{
+    openCatatModal(null);
+    document.getElementById('catatVolume').value=last.volume;
+    document.getElementById('catatDuration').value=last.duration||'';
+    document.getElementById('catatSide').value=last.side;
+    document.getElementById('catatNote').value=last.note||'';
+  };
+}
+
+function minutesFromNow(timeStr){
+  const now = new Date();
+  const [h,m] = timeStr.split(':').map(Number);
+  const target = new Date();
+  target.setHours(h,m,0,0);
+  let diff = (target - now)/60000;
+  return diff;
+}
+
+function renderHeroNext(){
+  const logged = getTodayLogged();
+  const sorted = [...DATA.schedule].sort((a,b)=> a.time.localeCompare(b.time));
+  const hero = document.getElementById('heroNext');
+  // find next unlogged schedule today, else next overall, else "all done"
+  const upcoming = sorted.find(s => !logged[s.id] && minutesFromNow(s.time) >= -1);
+  let target = upcoming;
+  if(!target){
+    target = sorted.find(s => !logged[s.id]); // overdue ones not yet logged
+  }
+
+  if(!target){
+    hero.classList.add('done-state');
+    document.getElementById('heroTime').textContent = '✓ Selesai';
+    document.getElementById('heroSub').textContent = 'Semua jadwal hari ini sudah selesai atau dilewati.';
+    document.getElementById('heroCta').textContent = '📝 Catat tambahan';
+    document.getElementById('heroCta').onclick = ()=> openCatatModal(null);
+    const rewardKey=`milkmama_reward_${DATA.activeBabyId}_${todayStr()}`;
+    if(!localStorage.getItem(rewardKey)){ launchConfetti(); localStorage.setItem(rewardKey,'1'); }
+    return;
+  }
+  hero.classList.remove('done-state');
+  const diff = minutesFromNow(target.time);
+  document.getElementById('heroTime').textContent = target.time;
+  let subText;
+  if(diff > 0){
+    const h = Math.floor(diff/60), m = Math.round(diff%60);
+    subText = h > 0 ? `dalam ${h} jam ${m} menit` : `dalam ${m} menit`;
+  } else {
+    subText = `terlewat ${Math.round(Math.abs(diff))} menit yang lalu — catat sekarang`;
+  }
+  document.getElementById('heroSub').textContent = subText;
+  document.getElementById('heroCta').textContent = '📝 Catat sekarang';
+  document.getElementById('heroCta').onclick = ()=> openCatatModal(target.id);
+}
+
+function launchConfetti(){
+  const colors=['#A85A44','#E9A88E','#F4C95D','#79B791','#8E7DBE'];
+  for(let i=0;i<42;i++){
+    const piece=document.createElement('i');
+    piece.className='confetti-piece';
+    piece.style.left=`${Math.random()*100}vw`;
+    piece.style.background=colors[i%colors.length];
+    piece.style.setProperty('--drift',`${Math.round(Math.random()*180-90)}px`);
+    piece.style.animationDelay=`${Math.random()*.35}s`;
+    document.body.appendChild(piece);
+    setTimeout(()=>piece.remove(),2300);
+  }
+}
+
+function renderSchedList(){
+  const logged = getTodayLogged();
+  const sorted = [...DATA.schedule].sort((a,b)=>a.time.localeCompare(b.time));
+  const wrap = document.getElementById('schedList');
+  if(sorted.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><span class="emoji">📅</span><div class="t">Belum ada jadwal</div><div class="s">Tambahkan jam pumping pertamamu</div><button class="btn small" onclick="focusNewSchedule()" style="margin-top:12px;">+ Tambah jadwal</button></div>`;
+    return;
+  }
+  const itemHtml=s=>{
+    const entry = logged[s.id];
+    const skipped = entry && entry.skipped;
+    const diff=minutesFromNow(s.time);
+    const stateClass=skipped?'skipped':entry?'logged':diff<0?'overdue':'upcoming';
+    const hour = parseInt(s.time.split(':')[0]);
+    const labelPeriod = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' : 'Malam';
+    return `
+      <div class="sched-item ${stateClass}">
+        <div class="clock-badge">${skipped?'⏭️':entry?'✅':'⏰'}</div>
+        <div class="info">
+          <div class="t">${s.time}</div>
+          <div class="l">${skipped ? 'Dilewati hari ini' : entry ? `<span class="vol-tag">${entry.volume} ml tercatat</span>` : diff<0 ? `Terlambat ${Math.round(Math.abs(diff))} menit` : labelPeriod}</div>
+        </div>
+        ${entry
+          ? `${skipped ? `<button class="catat-btn" data-undo-skip="${s.id}">Batalkan</button>` : ''}<button class="del-btn" aria-label="Opsi jadwal" title="Opsi jadwal" data-menu="${s.id}">⋮</button>`
+          : `<button class="catat-btn" data-catat="${s.id}">Catat</button><button class="del-btn" aria-label="Opsi jadwal" title="Lewati atau hapus jadwal" data-menu="${s.id}">⋮</button>`
+        }
+      </div>
+    `;
+  };
+  const pending=sorted.filter(s=>!logged[s.id]);
+  const completed=sorted.filter(s=>logged[s.id]);
+  wrap.innerHTML = pending.map(itemHtml).join('') + (completed.length ? `
+    <button class="completed-toggle" id="completedToggle">Selesai hari ini (${completed.length}) <span style="float:right;">⌄</span></button>
+    <div class="completed-group" id="completedGroup">${completed.map(itemHtml).join('')}</div>
+  ` : '');
+  const toggle=document.getElementById('completedToggle');
+  if(toggle) toggle.addEventListener('click',()=>{
+    const group=document.getElementById('completedGroup');
+    group.classList.toggle('open');
+    toggle.querySelector('span').textContent=group.classList.contains('open')?'⌃':'⌄';
+  });
+  wrap.querySelectorAll('[data-catat]').forEach(b=> b.addEventListener('click', ()=> openCatatModal(b.dataset.catat)));
+  wrap.querySelectorAll('[data-undo-skip]').forEach(b=> b.addEventListener('click', ()=>{
+    delete getTodayLogged()[b.dataset.undoSkip];
+    saveData(); renderJadwal();
+    showToast('Jadwal hari ini diaktifkan kembali');
+  }));
+  wrap.querySelectorAll('[data-menu]').forEach(b=> b.addEventListener('click', ()=>{
+    scheduleMenuId=b.dataset.menu;
+    document.getElementById('menuSkipBtn').style.display=getTodayLogged()[scheduleMenuId] ? 'none' : '';
+    openModal('modalScheduleMenu');
+  }));
+}
+
+function focusNewSchedule(){
+  document.getElementById('newSchedTime').focus();
+  document.getElementById('newSchedTime').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+let scheduleMenuId=null;
+document.getElementById('menuSkipBtn').addEventListener('click',()=>{
+  if(!scheduleMenuId) return;
+  getTodayLogged()[scheduleMenuId]={skipped:true};
+  closeModal('modalScheduleMenu');saveData();renderJadwal();
+  showToast('Jadwal dilewati untuk hari ini');
+});
+document.getElementById('menuDeleteBtn').addEventListener('click',async()=>{
+  const item=DATA.schedule.find(s=>s.id===scheduleMenuId);
+  if(!item || !await askConfirm(`Hapus jadwal ${item.time} secara permanen dari template harian?`,{title:'Hapus jadwal',okText:'Hapus'})) return;
+  const index=DATA.schedule.findIndex(s=>s.id===scheduleMenuId);
+  DATA.schedule.splice(index,1);
+  closeModal('modalScheduleMenu');saveData();renderJadwal();
+  showUndoToast('Jadwal dihapus',()=>{
+    DATA.schedule.splice(index,0,item);saveData();renderJadwal();
+  });
+});
+
+function renderJadwal(){
+  renderStatsRow();
+  renderLastSession();
+  renderHeroNext();
+  renderSchedList();
+}
+
+document.getElementById('addSchedBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('newSchedTime').value;
+  if(!val){ showToast('Pilih jam dulu ya'); return; }
+  DATA.schedule.push({id: uid(), time: val});
+  saveData();
+  renderJadwal();
+  showToast('Jadwal ditambahkan');
+});
+
+document.getElementById('resetSchedDay').addEventListener('click', async(e)=>{
+  e.preventDefault();
+  if(!await askConfirm('Reset semua status selesai dan dilewati untuk hari ini? Riwayat pumping yang sudah tersimpan tidak akan dihapus.',{title:'Reset hari ini',okText:'Reset'})) return;
+  const t = todayStr();
+  DATA.loggedToday[t] = {};
+  saveData();
+  renderJadwal();
+  showToast('Status hari ini direset');
+});
+
+/* ---------------- Modal: Catat Pumping ---------------- */
+let catatTargetScheduleId = null;
+let catatEditLogId = null;
+let timerStartedAt = null;
+let timerInterval = null;
+let timerPendingMinutes = 0;
+let timerElapsedMs = 0;
+
+function timerStorageKey(){return `milkmama_timer_${DATA.activeBabyId}`;}
+function saveTimerState(){
+  localStorage.setItem(timerStorageKey(),JSON.stringify({startedAt:timerStartedAt,elapsedMs:timerElapsedMs}));
+}
+function timerTotalMs(){return timerElapsedMs+(timerStartedAt ? Date.now()-timerStartedAt : 0);}
+function updateTimerDisplay(){
+  const seconds=Math.floor(timerTotalMs()/1000);
+  document.getElementById('timerDisplay').textContent=`${pad2(Math.floor(seconds/60))}:${pad2(seconds%60)}`;
+}
+function startTimerTick(){
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{updateTimerDisplay();saveTimerState();},1000);
+}
+function restoreTimer(){
+  clearInterval(timerInterval);
+  const state=JSON.parse(localStorage.getItem(timerStorageKey())||'null');
+  timerStartedAt=state?.startedAt||null;timerElapsedMs=state?.elapsedMs||0;
+  const active=timerStartedAt||timerElapsedMs>0;
+  document.querySelector('.timer-box').classList.toggle('running',active);
+  document.getElementById('timerStartBtn').disabled=false;
+  document.getElementById('timerPauseBtn').textContent=timerStartedAt?'Jeda':'Lanjut';
+  document.getElementById('timerStopBtn').disabled=!active;
+  updateTimerDisplay();
+  if(timerStartedAt) startTimerTick();
+}
+
+function openCatatModal(scheduleId){
+  catatTargetScheduleId = scheduleId;
+  catatEditLogId = null;
+  document.getElementById('catatModalTitle').textContent = '📝 Catat hasil pumping';
+  document.getElementById('catatStockField').style.display = '';
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  let presetTime = `${hh}:${mm}`;
+  if(scheduleId){
+    const s = DATA.schedule.find(x=>x.id===scheduleId);
+    if(s) presetTime = s.time;
+  }
+  document.getElementById('catatTime').value = presetTime;
+  document.getElementById('catatVolume').value = '';
+  document.getElementById('catatDuration').value = timerPendingMinutes || '';
+  document.getElementById('catatSide').value = 'Kiri & kanan';
+  document.getElementById('catatNote').value = '';
+  document.getElementById('catatToStock').checked = true;
+  openModal('modalCatat');
+}
+
+function openEditLogModal(logId){
+  const log = DATA.logs.find(l=>l.id === logId);
+  if(!log) return;
+  catatTargetScheduleId = null;
+  catatEditLogId = logId;
+  document.getElementById('catatModalTitle').textContent = '✏️ Edit riwayat pumping';
+  document.getElementById('catatTime').value = log.time;
+  document.getElementById('catatVolume').value = log.volume;
+  document.getElementById('catatDuration').value = log.duration || '';
+  document.getElementById('catatSide').value = log.side;
+  document.getElementById('catatNote').value = log.note || '';
+  document.getElementById('catatStockField').style.display = 'none';
+  openModal('modalCatat');
+}
+
+function submitCatat(){
+  const time = document.getElementById('catatTime').value;
+  const volume = Number(document.getElementById('catatVolume').value);
+  const duration = Number(document.getElementById('catatDuration').value)||0;
+  const side = document.getElementById('catatSide').value;
+  const note = document.getElementById('catatNote').value.trim();
+  const toStock = document.getElementById('catatToStock').checked;
+
+  if(!time){ showToast('Isi jam dulu ya'); return; }
+  if(!volume || volume <= 0){ showToast('Isi volume ASI dulu ya'); return; }
+
+  if(catatEditLogId){
+    const log = DATA.logs.find(l=>l.id === catatEditLogId);
+    if(!log) return;
+    const old = {...log};
+    Object.assign(log, {time, volume, duration, side, note});
+    const dayStatus = DATA.loggedToday[log.date] || {};
+    Object.values(dayStatus).forEach(entry=>{
+      if(!entry.skipped && entry.time === old.time && Number(entry.volume) === Number(old.volume) && entry.side === old.side){
+        Object.assign(entry, {time, volume, duration, side, note});
+      }
+    });
+    saveData();
+    closeModal('modalCatat');
+    catatEditLogId = null;
+    renderCurrentPage();
+    showToast('Riwayat diperbarui');
+    return;
+  }
+
+  const date = todayStr();
+  const log = {id: uid(), date, time, volume, duration, side, note};
+  DATA.logs.push(log);
+
+  if(catatTargetScheduleId){
+    const logged = getTodayLogged();
+    logged[catatTargetScheduleId] = {volume, time, duration, side, note};
+  }
+
+  if(toStock){
+    DATA.stock.push({
+      id: uid(),
+      volume,
+      dateIn: date,
+      place: 'freezer',
+      remaining: volume
+    });
+  }
+
+  saveData();
+  timerPendingMinutes = 0;
+  closeModal('modalCatat');
+  showToast('Tersimpan! Kerja bagus, Bunda 🎉');
+  renderCurrentPage();
+}
+
+/* =========================================================
+   RIWAYAT PAGE
+   ========================================================= */
+let riwayatRange = 'hari';
+
+document.querySelectorAll('.filter-row button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.filter-row button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    riwayatRange = b.dataset.range;
+    renderRiwayat();
+  });
+});
+
+function filteredLogs(){
+  const now = new Date();
+  return DATA.logs.filter(l=>{
+    const d = new Date(l.date + 'T00:00:00');
+    if(riwayatRange === 'hari') return l.date === todayStr();
+    if(riwayatRange === 'minggu'){
+      const diffDays = (now - d)/86400000;
+      return diffDays >= 0 && diffDays < 7;
+    }
+    if(riwayatRange === 'bulan'){
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  }).sort((a,b)=> (b.date+b.time).localeCompare(a.date+a.time));
+}
+
+function renderLogList(){
+  const wrap = document.getElementById('logList');
+  const logs = filteredLogs();
+  if(logs.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><span class="emoji">🍼</span><div class="t">Belum ada catatan</div><div class="s">Mulai catat hasil pumping pertamamu</div><button class="btn small" onclick="openCatatModal(null)" style="margin-top:12px;">Catat pumping</button></div>`;
+    return;
+  }
+  wrap.innerHTML = logs.map(l=>`
+    <div class="log-item">
+      <div class="left">
+        <div class="time">${l.time}</div>
+        <div class="date">${fmtDateID(l.date)} • ${l.side}${l.duration ? ` • ${l.duration} menit` : ''}${l.note ? ' • '+escapeHtml(l.note) : ''}</div>
+      </div>
+      <div class="right">
+        <div class="ml">${l.volume} ml</div>
+        <button data-edit="${l.id}">Edit</button>
+        <button data-del="${l.id}">Hapus</button>
+      </div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('[data-edit]').forEach(b=> b.addEventListener('click', ()=> openEditLogModal(b.dataset.edit)));
+  wrap.querySelectorAll('[data-del]').forEach(b=> b.addEventListener('click', ()=>{
+    const index=DATA.logs.findIndex(l=>l.id===b.dataset.del);
+    const removed=DATA.logs[index];
+    DATA.logs.splice(index,1);
+    saveData();
+    renderRiwayat();
+    showUndoToast('Riwayat dihapus',()=>{
+      DATA.logs.splice(index,0,removed);saveData();renderRiwayat();
+    });
+  }));
+}
+
+function renderWeekStrip(){
+  const wrap=document.getElementById('weekStrip');
+  const names=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ds=dateToStr(d),total=DATA.logs.filter(l=>l.date===ds).reduce((s,l)=>s+Number(l.volume||0),0);
+    days.push(`<div class="week-day ${total?'has-data':''} ${ds===todayStr()?'today':''}">${names[d.getDay()]}<strong>${d.getDate()}</strong>${total?`<small>${total}ml</small>`:''}</div>`);
+  }
+  wrap.innerHTML=days.join('');
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+function dateToStr(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+
+// Build chart data points depending on active range, always in chronological order.
+function buildChartData(){
+  const DAY_LABELS = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  const now = new Date();
+
+  if(riwayatRange === 'hari'){
+    // Per-jam breakdown for today, grouped into 3-hour blocks: 00,03,06...21
+    const t = todayStr();
+    const todays = DATA.logs.filter(l=>l.date === t);
+    const blocks = [];
+    for(let h=0; h<24; h+=3){
+      const total = todays
+        .filter(l=>{ const hh = Number(l.time.split(':')[0]); return hh >= h && hh < h+3; })
+        .reduce((s,l)=>s+Number(l.volume||0),0);
+      blocks.push({ label: `${pad2(h)}`, sub:'h', total, highlight: false });
+    }
+    // highlight the block containing the current hour
+    const curBlock = Math.floor(now.getHours()/3);
+    blocks[curBlock].highlight = true;
+    return { points: blocks, unit:'ml', caption: 'Total ASI (ml) per blok 3 jam — hari ini' };
+  }
+
+  if(riwayatRange === 'minggu'){
+    // Mon → Sun of the current week (chronological), today highlighted
+    const dow = now.getDay(); // 0=Sun..6=Sat
+    const mondayOffset = dow === 0 ? -6 : 1 - dow;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + mondayOffset);
+    const points = [];
+    for(let i=0;i<7;i++){
+      const d = new Date(monday);
+      d.setDate(monday.getDate()+i);
+      const ds = dateToStr(d);
+      const total = DATA.logs.filter(l=>l.date===ds).reduce((s,l)=>s+Number(l.volume||0),0);
+      points.push({ label: DAY_LABELS[d.getDay()], sub: String(d.getDate()), total, highlight: ds === todayStr() });
+    }
+    return { points, unit:'ml', caption: 'Total ASI (ml) per hari — minggu ini (Sen–Min)' };
+  }
+
+  // bulan: weekly totals (minggu ke-1, ke-2, ...) within current month, chronological
+  const year = now.getFullYear(), month = now.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month+1, 0);
+  const points = [];
+  let weekNum = 1;
+  let cursor = new Date(firstDay);
+  while(cursor <= lastDay){
+    const weekStart = new Date(cursor);
+    const mondayIndex = (cursor.getDay()+6)%7; // 0=Mon
+    const endOfWeek = new Date(cursor);
+    endOfWeek.setDate(cursor.getDate() + (6 - mondayIndex));
+    const realEnd = endOfWeek < lastDay ? endOfWeek : lastDay;
+
+    let total = 0;
+    let d = new Date(weekStart);
+    while(d <= realEnd){
+      total += DATA.logs.filter(l=>l.date===dateToStr(d)).reduce((s,l)=>s+Number(l.volume||0),0);
+      d.setDate(d.getDate()+1);
+    }
+    const isCurrentWeek = (now >= weekStart && now <= realEnd);
+    points.push({ label:`M${weekNum}`, sub:`${weekStart.getDate()}-${realEnd.getDate()}`, total, highlight: isCurrentWeek });
+    cursor = new Date(realEnd);
+    cursor.setDate(cursor.getDate()+1);
+    weekNum++;
+  }
+  return { points, unit:'ml', caption: `Total ASI (ml) per minggu — ${firstDay.toLocaleDateString('id-ID',{month:'long', year:'numeric'})}` };
+}
+
+function renderTrendChart(){
+  const { points, caption } = buildChartData();
+  const hasData = points.some(p=>p.total > 0);
+  const max = Math.max(10, ...points.map(p=>p.total));
+  const n = points.length;
+
+  const W = 340, H = 168, padL = 14, padR = 14, padT = 26, padB = 30;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+  const gap = innerW / n;
+  const barW = Math.min(34, gap * 0.5);
+
+  // Gridlines (4 horizontal guide lines)
+  let grid = '';
+  const gridSteps = 4;
+  for(let g=0; g<=gridSteps; g++){
+    const y = padT + innerH - (g/gridSteps)*innerH;
+    grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1" stroke-dasharray="${g===0?'0':'3,4'}"/>`;
+  }
+
+  let bars = '';
+  let labels = '';
+  points.forEach((p, i)=>{
+    const x = padL + i*gap + (gap - barW)/2;
+    const hRatio = p.total === 0 ? 0 : p.total/max;
+    const h = p.total === 0 ? 2 : Math.max(4, hRatio * innerH);
+    const y = padT + innerH - h;
+    const fillId = p.highlight ? 'barGradActive' : 'barGradDim';
+    const rIdx = i; // for stagger animation delay
+
+    bars += `
+      <g>
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="7" fill="url(#${fillId})">
+          <animate attributeName="height" from="0" to="${h.toFixed(1)}" dur="0.5s" begin="${(rIdx*0.04).toFixed(2)}s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>
+          <animate attributeName="y" from="${(padT+innerH).toFixed(1)}" to="${y.toFixed(1)}" dur="0.5s" begin="${(rIdx*0.04).toFixed(2)}s" fill="freeze" calcMode="spline" keySplines="0.16 1 0.3 1"/>
+        </rect>
+        ${p.total > 0 ? `<text x="${(x+barW/2).toFixed(1)}" y="${(y-7).toFixed(1)}" font-size="10.5" font-weight="700" fill="${p.highlight?'var(--terracotta-dark)':'var(--ink-soft)'}" text-anchor="middle">${p.total}</text>` : ''}
+      </g>
+    `;
+    const labelY = H - 14;
+    labels += `<text x="${(x+barW/2).toFixed(1)}" y="${labelY}" font-size="11" font-weight="${p.highlight?'700':'600'}" fill="${p.highlight?'var(--terracotta-dark)':'var(--ink-soft)'}" text-anchor="middle">${p.label}</text>`;
+    if(p.sub){
+      labels += `<text x="${(x+barW/2).toFixed(1)}" y="${H-3}" font-size="8.5" fill="var(--ink-soft)" opacity="0.7" text-anchor="middle">${escapeHtml(String(p.sub))}</text>`;
+    }
+  });
+
+  document.getElementById('chartHolder').innerHTML = `
+    <svg class="trend" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="barGradActive" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#C16B4F"/>
+          <stop offset="100%" stop-color="#8B4636"/>
+        </linearGradient>
+        <linearGradient id="barGradDim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#F2DDD3"/>
+          <stop offset="100%" stop-color="#E9CBBC"/>
+        </linearGradient>
+        <style>text{font-family:Inter,-apple-system,sans-serif;}</style>
+      </defs>
+      ${grid}
+      ${bars}
+      ${labels}
+      ${hasData ? '' : `<text x="${W/2}" y="${H/2}" font-size="13" font-weight="600" fill="var(--ink-soft)" text-anchor="middle">Belum ada data</text>`}
+    </svg>
+    <div style="font-size:11.5px;color:var(--ink-soft);text-align:center;margin-top:2px;">${caption}</div>
+  `;
+}
+
+function renderRiwayat(){
+  renderWeekStrip();
+  renderTrendChart();
+  renderLogList();
+}
+
+/* =========================================================
+   STOK PAGE (FIFO + expiry tracking)
+   ========================================================= */
+function expiryInfo(item){
+  const days = item.place === 'freezer' ? DATA.settings.freezerDays : DATA.settings.fridgeDays;
+  const dateIn = new Date(item.dateIn + 'T00:00:00');
+  const expiry = new Date(dateIn);
+  expiry.setDate(expiry.getDate() + Number(days));
+  const now = new Date();
+  const daysLeft = Math.ceil((expiry - now)/86400000);
+  return {expiryDate: expiry, daysLeft};
+}
+
+function renderStokSummary(){
+  const total = DATA.stock.reduce((s,b)=>s+Number(b.remaining||0),0);
+  const count = DATA.stock.filter(b=>b.remaining > 0).length;
+  const soon = DATA.stock.filter(b=> b.remaining > 0 && expiryInfo(b).daysLeft <= 2).length;
+  document.getElementById('stokTotalMl').textContent = total + ' ml';
+  document.getElementById('stokTotalKantong').textContent = count;
+  document.getElementById('stokSegera').textContent = soon;
+}
+
+let stockFilter='all';
+function renderStokList(){
+  const wrap = document.getElementById('stokList');
+  const active = DATA.stock.filter(b=>b.remaining > 0).filter(b=>{
+    if(stockFilter==='all') return true;
+    if(stockFilter==='soon') return expiryInfo(b).daysLeft<=2;
+    return b.place===stockFilter;
+  });
+  // FIFO order: oldest dateIn first
+  const sorted = [...active].sort((a,b)=> a.dateIn.localeCompare(b.dateIn));
+  if(sorted.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><span class="emoji">🧊</span><div class="t">Stok masih kosong</div><div class="s">Tambahkan kantong ASIP pertama</div><button class="btn small" onclick="openAddStockModal()" style="margin-top:12px;">+ Tambah stok</button></div>`;
+    return;
+  }
+  wrap.innerHTML = sorted.map((b,idx)=>{
+    const info = expiryInfo(b);
+    let badgeClass = 'expiry-ok', badgeText = `${info.daysLeft} hari lagi`;
+    if(info.daysLeft < 0){ badgeClass='expiry-over'; badgeText = 'Sudah kedaluwarsa'; }
+    else if(info.daysLeft <= 2){ badgeClass='expiry-soon'; badgeText = `Segera: ${info.daysLeft} hari lagi`; }
+    return `
+      <div class="stok-item">
+        ${idx===0 ? '<div class="fifo-tag">PAKAI DULU</div>' : ''}
+        <div class="top-row">
+          <div class="ml">${b.remaining} ml</div>
+          <div class="place">${b.place === 'freezer' ? '❄️ Freezer' : '🧊 Kulkas'}</div>
+        </div>
+        <div class="dates">Disimpan: ${fmtDateID(b.dateIn)}</div>
+        <div class="expiry-badge ${badgeClass}">${badgeText}</div>
+        <div class="actions">
+          <button class="use" data-use="${b.id}">Pakai (kurangi stok)</button>
+          <button data-edit="${b.id}">Edit</button>
+          <button class="del" data-del="${b.id}">Hapus</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  wrap.querySelectorAll('[data-use]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const item = DATA.stock.find(b=>b.id === btn.dataset.use);
+      if(!item) return;
+      useStockId=item.id;
+      document.getElementById('useStockAmount').value=item.remaining;
+      document.getElementById('useStockAmount').max=item.remaining;
+      openModal('modalUseStock');
+    });
+  });
+  wrap.querySelectorAll('[data-edit]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openEditStokModal(btn.dataset.edit));
+  });
+  wrap.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const index=DATA.stock.findIndex(b=>b.id===btn.dataset.del);
+      const removed=DATA.stock[index];
+      DATA.stock.splice(index,1);
+      saveData();
+      renderStok();
+      showUndoToast('Stok dihapus',()=>{
+        DATA.stock.splice(index,0,removed);saveData();renderStok();
+      });
+    });
+  });
+}
+
+document.querySelectorAll('[data-stock-filter]').forEach(btn=>btn.addEventListener('click',()=>{
+  stockFilter=btn.dataset.stockFilter;
+  document.querySelectorAll('[data-stock-filter]').forEach(b=>b.classList.toggle('active',b===btn));
+  renderStokList();
+}));
+
+let useStockId=null;
+document.getElementById('confirmUseStockBtn').addEventListener('click',()=>{
+  const item=DATA.stock.find(b=>b.id===useStockId);
+  const amount=Number(document.getElementById('useStockAmount').value);
+  if(!item || !amount || amount<=0 || amount>item.remaining){showToast('Jumlah tidak valid');return;}
+  item.remaining-=amount;
+  closeModal('modalUseStock');saveData();renderStok();
+  showToast('Stok diperbarui');
+});
+
+function renderStok(){
+  renderStokSummary();
+  renderStokList();
+  renderNav();
+  document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===currentTab));
+}
+
+function openAddStockModal(){
+  stokEditId = null;
+  document.getElementById('stokModalTitle').textContent = '🧊 Tambah stok ASIP';
+  document.getElementById('stokVolume').value = '';
+  document.getElementById('stokDate').value = todayStr();
+  document.getElementById('stokPlace').value = 'freezer';
+  openModal('modalStok');
+}
+document.getElementById('addStokBtn').addEventListener('click',openAddStockModal);
+
+let stokEditId = null;
+
+function openEditStokModal(id){
+  const item = DATA.stock.find(b=>b.id === id);
+  if(!item) return;
+  stokEditId = id;
+  document.getElementById('stokModalTitle').textContent = '✏️ Edit stok ASIP';
+  document.getElementById('stokVolume').value = item.volume;
+  document.getElementById('stokDate').value = item.dateIn;
+  document.getElementById('stokPlace').value = item.place;
+  openModal('modalStok');
+}
+
+function submitStok(){
+  const volume = Number(document.getElementById('stokVolume').value);
+  const dateIn = document.getElementById('stokDate').value;
+  const place = document.getElementById('stokPlace').value;
+  if(!volume || volume <= 0){ showToast('Isi volume dulu ya'); return; }
+  if(!dateIn){ showToast('Isi tanggal dulu ya'); return; }
+  if(stokEditId){
+    const item = DATA.stock.find(b=>b.id === stokEditId);
+    if(!item) return;
+    const used = Math.max(0, Number(item.volume) - Number(item.remaining));
+    Object.assign(item, {volume, dateIn, place, remaining: Math.max(0, volume - used)});
+    stokEditId = null;
+    saveData();
+    closeModal('modalStok');
+    showToast('Stok diperbarui');
+    renderCurrentPage();
+    return;
+  }
+  DATA.stock.push({id: uid(), volume, dateIn, place, remaining: volume});
+  saveData();
+  closeModal('modalStok');
+  showToast('Stok ditambahkan');
+  renderCurrentPage();
+}
+
+/* =========================================================
+   EDUKASI PAGE
+   ========================================================= */
+const EDU_CONTENT = [
+  {
+    ic:'📈', title:'Tips meningkatkan produksi ASI',
+    body:`<ul>
+      <li>Pumping lebih sering merangsang produksi — makin sering dikosongkan, makin banyak ASI diproduksi.</li>
+      <li>Pastikan posisi pompa/flange pas, tidak terlalu kecil atau besar.</li>
+      <li>Power pumping: pompa 20 menit, istirahat 10 menit, ulangi 2–3 siklus.</li>
+      <li>Cukupi cairan, istirahat, dan kelola stres — keduanya mempengaruhi produksi.</li>
+      <li>Skin-to-skin dengan bayi dan pijat payudara ringan sebelum pumping bisa membantu let-down.</li>
+    </ul>`
+  },
+  {
+    ic:'🧊', title:'Panduan penyimpanan ASIP',
+    body:`<ul>
+      <li>Suhu ruang (≤25°C): tahan sekitar 4 jam.</li>
+      <li>Kulkas/chiller: tahan sekitar 4 hari.</li>
+      <li>Freezer satu pintu: tahan sekitar 2 minggu.</li>
+      <li>Freezer terpisah (deep freezer): tahan sekitar 6 bulan atau lebih.</li>
+      <li>Selalu beri label tanggal pumping, dan gunakan sistem FIFO — pakai stok yang paling lama dulu.</li>
+      <li>Jangan mengisi botol/kantong terlalu penuh; sisakan ruang untuk ekspansi saat membeku.</li>
+    </ul>`
+  },
+  {
+    ic:'🤲', title:'Teknik pumping yang benar',
+    body:`<ul>
+      <li>Cuci tangan dan pastikan alat pumping bersih sebelum digunakan.</li>
+      <li>Pilih ukuran flange yang nyaman — puting bisa bergerak bebas tanpa gesekan berlebih.</li>
+      <li>Mulai dengan mode stimulasi (cepat, rendah) sebelum beralih ke mode ekspresi (lambat, kuat).</li>
+      <li>Pumping kedua sisi bersamaan bisa menghemat waktu dan menjaga suplai lebih stabil.</li>
+      <li>Hentikan bila terasa sakit — itu tanda flange atau tekanan kurang tepat.</li>
+    </ul>`
+  },
+  {
+    ic:'🩺', title:'Mengenali tanda ASI cukup',
+    body:`<ul>
+      <li>Bayi tampak kenyang dan tenang setelah menyusu.</li>
+      <li>Frekuensi BAK dan BAB bayi sesuai usia (biasanya 6+ kali popok basah/hari setelah hari ke-5).</li>
+      <li>Kenaikan berat badan bayi sesuai grafik pertumbuhan.</li>
+      <li>Jika ragu, diskusikan dengan dokter anak atau konselor laktasi.</li>
+    </ul>`
+  }
+];
+
+function renderEdukasi(){
+  const wrap = document.getElementById('eduList');
+  wrap.innerHTML = EDU_CONTENT.map((e,i)=>`
+    <div class="edu-card" id="edu-${i}">
+      <div class="edu-head" data-idx="${i}">
+        <span class="ic">${e.ic}</span>
+        <span class="ti">${e.title}</span>
+        <span class="chev">⌄</span>
+      </div>
+      <div class="edu-body">${e.body}</div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.edu-head').forEach(h=>{
+    h.addEventListener('click', ()=>{
+      document.getElementById('edu-'+h.dataset.idx).classList.toggle('open');
+    });
+  });
+}
+
+/* =========================================================
+   KONSULTASI PAGE (demo only — local, no backend)
+   ========================================================= */
+let konsulMode = 'chat';
+function openWhatsAppConsult(){
+  document.getElementById('consultantWa').value=DATA.settings.counselorWa||'';
+  openModal('modalWhatsApp');
+}
+function openKonsulModal(mode){
+  konsulMode = mode;
+  document.getElementById('konsulModalTitle').textContent = mode === 'chat' ? '💬 Chat dengan konselor' : `📅 Booking dengan ${DATA.settings.counselorName}`;
+  document.getElementById('konsulMsgField').style.display = mode === 'chat' ? 'block' : 'none';
+  document.getElementById('konsulDateField').style.display = mode === 'book' ? 'block' : 'none';
+  document.getElementById('konsulMsg').value = '';
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('konsulDate').value = now.toISOString().slice(0,16);
+  document.getElementById('konsulSubmitBtn').textContent = mode === 'chat' ? 'Kirim' : 'Buat booking';
+  openModal('modalKonsul');
+}
+
+function submitKonsul(){
+  if(konsulMode === 'chat'){
+    const msg = document.getElementById('konsulMsg').value.trim();
+    if(!msg){ showToast('Tulis pertanyaanmu dulu'); return; }
+    DATA.konsulHistory.push({id: uid(), type:'chat', text: msg, date: new Date().toISOString()});
+    showToast('Pesan terkirim (demo)');
+  } else {
+    const dt = document.getElementById('konsulDate').value;
+    if(!dt){ showToast('Pilih tanggal dulu'); return; }
+    DATA.konsulHistory.push({id: uid(), type:'book', text: dt, date: new Date().toISOString()});
+    showToast('Booking dibuat (demo)');
+  }
+  saveData();
+  closeModal('modalKonsul');
+  renderKonsultasi();
+}
+
+function renderKonsultasi(){
+  document.getElementById('counselorNameDisplay').textContent=DATA.settings.counselorName;
+  const wrap = document.getElementById('konsulHistoryList');
+  const empty = document.getElementById('konsulHistoryEmpty');
+  if(DATA.konsulHistory.length === 0){
+    empty.style.display='block';
+    wrap.innerHTML='';
+    return;
+  }
+  empty.style.display='none';
+  wrap.innerHTML = [...DATA.konsulHistory].reverse().map(k=>`
+    <div class="log-item">
+      <div class="left">
+        <div class="time">${k.type === 'chat' ? '💬 WhatsApp' : `📅 Booking ${escapeHtml(DATA.settings.counselorName)}`}</div>
+        <div class="date">${k.type === 'chat' ? escapeHtml(k.text) : 'Terjadwal: ' + new Date(k.text).toLocaleString('id-ID')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   ATUR PAGE
+   ========================================================= */
+function renderAtur(){
+  renderBabySelectors();
+  document.getElementById('toggleNotif').classList.toggle('on', DATA.settings.notif);
+  document.getElementById('toggleAlarm').classList.toggle('on', DATA.settings.alarm);
+  document.getElementById('toggleDark').classList.toggle('on', DATA.settings.dark);
+  document.getElementById('babyName').value = DATA.profile.babyName || '';
+  document.getElementById('babyBirthDate').value = DATA.profile.birthDate || '';
+  document.getElementById('dailyTarget').value = DATA.profile.dailyTarget || '';
+  document.getElementById('settingFridgeDays').value = DATA.settings.fridgeDays;
+  document.getElementById('settingFreezerDays').value = DATA.settings.freezerDays;
+  document.getElementById('settingCounselorName').value = DATA.settings.counselorName;
+  document.getElementById('settingCounselorWa').value = DATA.settings.counselorWa;
+}
+
+document.getElementById('activeBabySelect').addEventListener('change',e=>switchBaby(e.target.value));
+document.getElementById('babySummary').addEventListener('click',()=>switchTab('atur'));
+document.getElementById('quickLogFab').addEventListener('click',()=>openCatatModal(null));
+document.getElementById('settingsBabySelect').addEventListener('change',e=>switchBaby(e.target.value));
+function addBaby(){
+  document.getElementById('newBabyName').value='';
+  openModal('modalAddBaby');
+}
+document.getElementById('confirmAddBabyBtn').addEventListener('click',()=>{
+  const name=document.getElementById('newBabyName').value.trim();
+  syncActiveBaby();
+  const baby=newBabyData(name);
+  DATA.babies.push(baby);
+  closeModal('modalAddBaby');
+  switchBaby(baby.id);
+  showToast('Profil bayi ditambahkan');
+});
+document.getElementById('confirmWhatsAppBtn').addEventListener('click',()=>{
+  const clean=document.getElementById('consultantWa').value.replace(/\D/g,'');
+  if(clean.length<10){showToast('Nomor WhatsApp belum valid');return;}
+  DATA.settings.counselorWa=clean;
+  saveData();
+  const baby=DATA.profile.babyName ? ` untuk ${DATA.profile.babyName}` : '';
+  const text=encodeURIComponent(`Halo, saya ingin berkonsultasi tentang pumping dan ASI${baby}.`);
+  closeModal('modalWhatsApp');
+  window.open(`https://wa.me/${clean}?text=${text}`,'_blank','noopener');
+});
+document.getElementById('addBabyBtn').addEventListener('click',addBaby);
+document.getElementById('deleteBabyBtn').addEventListener('click',async()=>{
+  if(DATA.babies.length===1){showToast('Minimal satu profil bayi');return;}
+  const name=DATA.profile.babyName||'profil ini';
+  if(!await askConfirm(`Hapus ${name} beserta jadwal, riwayat, dan stoknya?`,{title:'Hapus profil bayi',okText:'Hapus profil'})) return;
+  DATA.babies=DATA.babies.filter(b=>b.id!==DATA.activeBabyId);
+  activateBabyData(DATA,DATA.babies[0].id);
+  saveData(); renderBabySelectors(); renderCurrentPage();
+  showToast('Profil bayi dihapus');
+});
+
+document.getElementById('toggleNotif').addEventListener('click', async function(){
+  DATA.settings.notif = !DATA.settings.notif;
+  if(DATA.settings.notif && 'Notification' in window && Notification.permission === 'default'){
+    const permission = await Notification.requestPermission();
+    if(permission !== 'granted') DATA.settings.notif = false;
+  }
+  this.classList.toggle('on', DATA.settings.notif);
+  saveData();
+});
+document.getElementById('toggleDark').addEventListener('click', function(){
+  DATA.settings.dark = !DATA.settings.dark;
+  document.body.classList.toggle('dark', DATA.settings.dark);
+  this.classList.toggle('on', DATA.settings.dark);
+  saveData();
+});
+document.getElementById('toggleAlarm').addEventListener('click', function(){
+  DATA.settings.alarm = !DATA.settings.alarm;
+  this.classList.toggle('on', DATA.settings.alarm);
+  saveData();
+});
+document.getElementById('saveSettingsBtn').addEventListener('click', ()=>{
+  DATA.profile = {
+    babyName: document.getElementById('babyName').value.trim(),
+    birthDate: document.getElementById('babyBirthDate').value,
+    dailyTarget: Number(document.getElementById('dailyTarget').value)||0
+  };
+  DATA.settings.fridgeDays = Number(document.getElementById('settingFridgeDays').value) || 4;
+  DATA.settings.freezerDays = Number(document.getElementById('settingFreezerDays').value) || 180;
+  DATA.settings.counselorName = document.getElementById('settingCounselorName').value.trim() || 'Konselor Laktasi';
+  DATA.settings.counselorWa = document.getElementById('settingCounselorWa').value.replace(/\D/g,'');
+  saveData();
+  renderBabySelectors();
+  showToast('Pengaturan disimpan');
+});
+
+document.getElementById('exportHistoryBtn').addEventListener('click', ()=> window.print());
+
+document.getElementById('timerStartBtn').addEventListener('click', ()=>{
+  timerStartedAt = Date.now();
+  timerElapsedMs=0;
+  document.querySelector('.timer-box').classList.add('running');
+  document.getElementById('timerStopBtn').disabled = false;
+  document.getElementById('timerPauseBtn').textContent='Jeda';
+  saveTimerState();startTimerTick();
+});
+document.getElementById('timerPauseBtn').addEventListener('click',()=>{
+  if(timerStartedAt){
+    timerElapsedMs+=Date.now()-timerStartedAt;timerStartedAt=null;
+    clearInterval(timerInterval);
+    document.getElementById('timerPauseBtn').textContent='Lanjut';
+  }else{
+    timerStartedAt=Date.now();
+    document.getElementById('timerPauseBtn').textContent='Jeda';
+    startTimerTick();
+  }
+  saveTimerState();updateTimerDisplay();
+});
+document.getElementById('timerCancelBtn').addEventListener('click',async()=>{
+  if(!await askConfirm('Batalkan timer pumping ini?',{title:'Batalkan timer',okText:'Batalkan'})) return;
+  clearInterval(timerInterval);timerStartedAt=null;timerElapsedMs=0;
+  localStorage.removeItem(timerStorageKey());
+  document.querySelector('.timer-box').classList.remove('running');
+  document.getElementById('timerStopBtn').disabled=true;
+  updateTimerDisplay();
+});
+document.getElementById('timerStopBtn').addEventListener('click', ()=>{
+  if(timerTotalMs()<=0) return;
+  timerPendingMinutes = Math.round(timerTotalMs()/6000)/10;
+  clearInterval(timerInterval); timerStartedAt=null;timerElapsedMs=0;
+  localStorage.removeItem(timerStorageKey());
+  document.getElementById('timerStopBtn').disabled = true;
+  document.getElementById('timerDisplay').textContent = '00:00';
+  document.querySelector('.timer-box').classList.remove('running');
+  openCatatModal(null);
+});
+
+function checkReminders(){
+  if(!DATA.settings.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date(), key = `${todayStr()}-${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+  if(localStorage.getItem('milkmama_notif_key') === key) return;
+  const due = DATA.schedule.find(s=>s.time === `${pad2(now.getHours())}:${pad2(now.getMinutes())}` && !getTodayLogged()[s.id]);
+  const expiring = DATA.stock.find(b=>b.remaining>0 && expiryInfo(b).daysLeft>=0 && expiryInfo(b).daysLeft<=2);
+  if(due || expiring){
+    new Notification(due ? 'Waktunya pumping' : 'Stok ASIP segera kedaluwarsa',{body:due ? `Jadwal ${due.time} belum dicatat.` : `${expiring.remaining} ml perlu segera digunakan.`});
+    localStorage.setItem('milkmama_notif_key',key);
+  }
+}
+
+document.getElementById('exportDataRow').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `milkmama-backup-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('Data diekspor');
+});
+
+document.getElementById('resetAllRow').addEventListener('click', async()=>{
+  if(await askConfirm('Yakin hapus SEMUA data (jadwal, riwayat, stok)? Tindakan ini tidak dapat dibatalkan.',{title:'Hapus semua data',okText:'Hapus semua'})){
+    DATA = defaultData();
+    saveData();
+    showToast('Semua data dihapus');
+    renderCurrentPage();
+  }
+});
+
+/* =========================================================
+   Modal helpers
+   ========================================================= */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(ov=>{
+  ov.addEventListener('click', (e)=>{
+    if(e.target !== ov) return;
+    if(ov.id==='modalConfirm') finishConfirm(false);
+    else ov.classList.remove('open');
+  });
+});
+
+/* =========================================================
+   Init
+   ========================================================= */
+function setTodayPill(){
+  document.getElementById('todayPill').textContent = fmtDateID(todayStr());
+}
+
+function init(){
+  document.body.classList.toggle('dark', DATA.settings.dark);
+  renderNav();
+  renderBabySelectors();
+  restoreTimer();
+  setTodayPill();
+  switchTab('jadwal');
+  // auto-refresh hero countdown every 30s
+  setInterval(()=>{ if(currentTab === 'jadwal') renderHeroNext(); }, 30000);
+  setInterval(checkReminders, 30000);
+  checkReminders();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn);
+}
+init();
+</script>
+</body>
+</html>
